@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Big Bang: a story in 3D</title>
+<meta name="description" content="An interactive 3D journey from the Big Bang to the Milky Way and our Solar System.">
+<meta name="theme-color" content="#02030a">
+<meta property="og:title" content="The Big Bang: a story in 3D">
+<meta property="og:description" content="An interactive 3D journey from the Big Bang to the Milky Way and our Solar System.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%8C%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--void:#02030a;--plasma:#fff4e0;--ember:#ff8a3d;--ice:#9ec5ff;--ash:#aab2d8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--void);color:var(--plasma);font:300 16px/1.65 "Inter Tight",system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;touch-action:pan-y;cursor:grab}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:1}
+#bar{position:fixed;top:0;left:0;height:2px;width:0;background:var(--ember);z-index:5;margin-top:env(safe-area-inset-top,0px)}
+#hud{position:fixed;left:max(14px,3vw);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:4;display:flex;gap:26px;pointer-events:none;padding:12px 18px;border-radius:14px;background:rgba(2,3,10,.66);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1)}
+#hud div{min-width:0}
+#hud small{display:block;color:var(--ash);font-size:12px;line-height:1.2}
+#hud b{font:400 clamp(18px,2.4vw,26px)/1.2 "Instrument Serif",Georgia,serif;transition:opacity .3s}
+#nav{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:6px}
+#nav button{position:relative;width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+#nav button::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--ash);opacity:.8;transition:all .3s}
+#nav button::before{content:attr(data-t);position:absolute;right:28px;white-space:nowrap;font-size:12px;color:#fff;background:rgba(2,3,10,.9);padding:4px 10px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s}#nav button:hover::before,#nav button:focus-visible::before{opacity:1}
+#nav button.on::after{background:var(--ember);opacity:1;transform:scale(1.7)}
+#nav button:focus-visible{outline:2px solid var(--ice);border-radius:50%}
+.st{position:relative;z-index:2;height:100vh;display:flex;align-items:center;padding:0 max(24px,8vw);pointer-events:none}
+.st.r{justify-content:flex-end}
+.tx{position:relative;isolation:isolate;max-width:460px;opacity:0;pointer-events:auto;text-shadow:0 1px 14px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8)}
+.tx::before{content:"";position:absolute;inset:-40px -56px;z-index:-1;background:radial-gradient(closest-side,rgba(2,3,10,.84),rgba(2,3,10,.55) 62%,transparent);filter:blur(6px);pointer-events:none}
+.hero .tx::before{inset:-18px -30px}
+.fx{margin:18px 0 0;padding-left:12px;border-left:2px solid var(--ember);font-size:13.5px;line-height:1.55;color:#cdd3f0}
+#info::before{content:"";position:absolute;inset:-32px -44px;z-index:-1;background:radial-gradient(closest-side,rgba(2,3,10,.88),transparent);pointer-events:none}
+#load{position:fixed;inset:0;z-index:20;background:var(--void);display:grid;place-items:center;color:var(--ash);font:italic 400 clamp(22px,3vw,32px) "Instrument Serif",Georgia,serif;transition:opacity .9s,visibility .9s}#load.done{opacity:0;visibility:hidden}
+.tx .when{margin:0 0 6px;color:#ffb98a;font-size:15px;font-weight:500}
+.tx h2{font:400 clamp(38px,5.4vw,66px)/1 "Instrument Serif",Georgia,serif;margin:0 0 16px;letter-spacing:-.01em}
+.tx p.b{margin:0;color:#eef1ff;font-size:16.5px}
+.hero{justify-content:center;align-items:flex-end;padding-bottom:11vh;text-align:center}
+.hero .tx{max-width:760px}
+.hero h2{font-size:clamp(46px,9vw,124px);white-space:nowrap;font-style:italic;letter-spacing:-.03em;margin-bottom:14px}
+.hero .hint{margin-top:22px;color:var(--ash);font-size:14px}
+#err{position:fixed;inset:auto 0 70px 0;text-align:center;color:var(--ash);z-index:6}
+.lb{position:fixed;left:0;top:0;z-index:3;font-size:12.5px;line-height:1;color:#d3d9f2;white-space:nowrap;pointer-events:none;opacity:0;text-shadow:0 0 8px #000,0 0 3px #000}
+.lb.me{color:var(--ice);font-size:13px}.lb.sn{color:var(--ember)}.lb.cl{cursor:pointer}.lb.ar{color:#a9bbec;font-style:italic;font-size:12px}.lb.hv{color:#fff;font-size:14px}
+.go{font:inherit;color:var(--ember);background:none;border:0;border-bottom:1px solid currentColor;cursor:pointer;padding:0}
+#tip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 14px);z-index:4;margin:0;padding:6px 14px;border-radius:999px;background:rgba(2,3,10,.66);color:#d3d9f2;font-size:13px;pointer-events:none;text-align:center;transition:opacity .3s}#tip:empty{display:none}
+#sp{position:fixed;right:max(20px,4vw);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:4;display:none;color:#d3d9f2;font-size:12px;padding:10px 14px;border-radius:12px;background:rgba(2,3,10,.66);border:1px solid rgba(255,255,255,.1)}
+#sp input{display:block;width:140px;accent-color:var(--ember)}body.sys #sp{display:block}
+#info{position:fixed;left:max(20px,4vw);top:50%;transform:translateY(-50%);width:min(330px,calc(100vw - 40px));z-index:6;opacity:0;pointer-events:none;transition:opacity .4s;text-shadow:0 0 12px var(--void)}
+body.foc #info{opacity:1;pointer-events:auto}body.foc #hud,body.foc #tip,body.top #hud{opacity:0}body.foc .tx{pointer-events:none}
+#info h3{font:400 clamp(36px,5vw,52px)/1 "Instrument Serif",Georgia,serif;margin:0 0 10px}
+#info p{margin:0 0 14px;color:#eef1ff;font-size:15px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 16px;font-size:13px}#info dt{color:var(--ash)}#info dd{margin:0}
+#info small{display:block;margin-top:12px;color:var(--ash)}#ia{display:flex;gap:8px}
+#ia button{font:inherit;font-size:13px;color:var(--plasma);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 14px;cursor:pointer}#ia button:hover{background:rgba(255,255,255,.18)}
+@media(max-width:700px){#tip{display:none}.fx,.lb.ar,#info small{display:none}.tx p.b{font-size:15px}#info p{font-size:14px;margin-bottom:10px}#info dl{gap:4px 14px;margin-bottom:12px;font-size:12.5px}#info{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:none;background:rgba(2,3,10,.8);padding:14px 16px;border-radius:12px}#sp{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 14px)}}
+@media(max-width:700px){
+ .st,.st.r{align-items:flex-end;justify-content:flex-start;padding-bottom:calc(12vh + 40px)}
+ .hero{align-items:flex-end;padding-bottom:9vh}
+ #hud{gap:16px}#nav{right:2px}
+}
+@media(prefers-reduced-motion:reduce){#hud b{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D visualisation of the expanding universe"></canvas>
+<div id="load">Loading the universe…</div>
+<div id="flash"></div>
+<div id="bar"></div>
+<div id="hud" aria-live="polite">
+ <div><small>Time since the Big Bang</small><b id="h1">–</b></div>
+ <div><small>Temperature</small><b id="h2">–</b></div>
+ <div><small>Observable universe</small><b id="h3">–</b></div>
+</div>
+<nav id="nav" aria-label="Chapters"></nav>
+<p id="tip"></p>
+<label id="sp">Time speed<input id="spd" type="range" min="-1" max="1.5" step=".05" value="0"></label>
+<aside id="info"><h3 id="in"></h3><p id="ib"></p><dl id="idl"></dl><div id="ia"><button id="pv" aria-label="Previous body">‹</button><button id="bk">Back to the Solar System</button><button id="nx" aria-label="Next body">›</button></div><small>Drag to look around. Left and right arrow keys switch bodies, Esc goes back.</small></aside>
+<main id="story"></main>
+<p id="err" hidden>Your browser couldn’t start WebGL, so the 3D scene is off. The story below still reads fine.</p>
+
+<script>setTimeout(function(){var l=document.getElementById('load');l&&l.classList.add('done')},7000)</script>
+<script src="vendor/three.min.js"></script>
+<script>
+(function(){
+// [when, title, text, time, temperature, size]
+var S=[
+["","The Big Bang","A scroll through 13.8 billion years. Everything you can see, every star and every atom in your body, began as one hot, dense state.","–","–","–"],
+["t = 0","The singularity","Rewind the cosmos far enough and all its matter and energy converge into something unimaginably hot and dense. The laws of physics as we know them stop working here. We can’t say what came before, or whether “before” means anything at all.","0","above 10³² K","far smaller than an atom"],
+["10⁻³⁶ to 10⁻³² seconds","Inflation","In a sliver of a second, space itself stretched by a factor of at least 10²⁶. Tiny quantum ripples were blown up to cosmic scale and became the seeds of every galaxy to come.","10⁻³² s","about 10²⁷ K","roughly grapefruit-sized"],
+["10⁻¹² to 10⁻⁶ seconds","The quark soup","As space expanded it cooled. Quarks and gluons swirled in a glowing plasma, too hot to build anything lasting. By about a microsecond they had cooled enough to bind into protons and neutrons.","10⁻⁶ s","about 10¹² K","bigger than our Solar System"],
+["3 to 20 minutes","The first nuclei","Still hotter than the core of the Sun, the universe briefly worked as a fusion reactor. Protons and neutrons fused into helium and traces of lithium. About three quarters of ordinary matter ended up hydrogen, one quarter helium, and that is still true today.","about 3 min","about 10⁹ K","hundreds of light-years"],
+["380,000 years","The universe turns transparent","The plasma finally cooled enough for electrons to settle into atoms. Light, no longer scattered at every turn, streamed free. It still reaches us as the cosmic microwave background, the oldest light there is.","380,000 yr","about 3,000 K","~84 million light-years"],
+["380,000 to ~100 million years","The dark ages","No stars yet, just cooling hydrogen and helium in the dark. The gravity of dark matter quietly gathered the gas into clumps and filaments, a hidden scaffold waiting for something to ignite.","380 kyr to 100 Myr","300 K falling to 60 K","billions of light-years"],
+["~100 to 200 million years","Cosmic dawn","Gravity won. Gas collapsed, grew hot and dense, and the first stars blazed to life: massive, blue and short-lived. Their ultraviolet light began stripping electrons from the surrounding hydrogen, lighting up the dark.","about 150 Myr","about 50 K","~4 billion light-years"],
+["~1 billion years","Galaxies assemble","Stars gathered into galaxies, and galaxies into clusters, merging along the great filaments of dark matter. Inside stars, heavier elements like carbon, oxygen and iron were forged and scattered by supernovae: raw material for planets, and for life.","about 1 Gyr","about 20 K","~13 billion light-years"],
+["13.8 billion years","Today","The universe has cooled to 2.7 degrees above absolute zero. The part we can observe spans about 93 billion light-years, and its expansion is speeding up, driven by dark energy. The Sun, the Earth and you are made of atoms forged in this long story.","13.8 Gyr","2.7 K","~93 billion light-years"],
+["Zoom in to home","The Milky Way","Our own galaxy is a barred spiral: a glowing bar of old stars at its heart, with spiral arms where new stars are born. It holds a few hundred billion stars across about 100,000 light-years. We live in a minor spur between two arms, roughly 26,000 light-years from the centre, and make one lap around it every 230 million years or so.","over 13 Gyr","100 to 400 billion","~100,000 light-years",["Age of its oldest stars","Stars","Width"]],
+["4.6 billion years ago","Our Solar System","A cloud of gas and dust, seeded with elements forged by earlier stars, collapsed. Most of it became the Sun. The rest flattened into a disc and clumped into four rocky planets, a belt of asteroids, two gas giants and two ice giants. Orbits are in the right order but compressed, and the planets are drawn far larger than they should be. The third world, Earth, is where this story reaches you.","4.6 Gyr","about 5,500 °C","~9 billion km across",["Age of the Sun","Sun’s surface","Neptune’s orbit"]]
+];
+// per-chapter look: s scale, c colour, z point size, g galaxy mix, a alpha, f flash, b background glow, m camera distance
+var K=[
+{s:1.7,c:[1,.7,.4],z:.8,g:0,a:.55,f:0,b:0,m:6},
+{s:.05,c:[1,.95,.85],z:2.6,g:0,a:1,f:0,b:0,m:9},
+{s:1.4,c:[1,1,1],z:1.1,g:0,a:1,f:.85,b:0,m:8},
+{s:1.8,c:[.7,.8,1],z:.95,g:0,a:.9,f:0,b:0,m:8},
+{s:2.2,c:[1,.75,.35],z:.9,g:0,a:.85,f:0,b:.2,m:8},
+{s:2.8,c:[1,.45,.2],z:.9,g:0,a:.8,f:0,b:.7,m:8},
+{s:3.2,c:[.35,.1,.12],z:.7,g:0,a:.4,f:0,b:.1,m:8},
+{s:3.5,c:[.6,.8,1],z:.9,g:.45,a:.8,f:0,b:0,m:7.5},
+{s:3.9,c:[.85,.9,1],z:.85,g:1,a:1,f:0,b:0,m:7},
+{s:4.5,c:[1,.95,.9],z:.8,g:1,a:1,f:0,b:0,m:5.2},
+{s:4.5,c:[1,.95,.9],z:.8,g:1,a:0,f:0,b:0,m:12},
+{s:4.5,c:[1,.95,.9],z:.8,g:1,a:0,f:0,b:0,m:19}
+];
+var N=S.length,story=document.getElementById('story'),nav=document.getElementById('nav');
+var cards=[],dots=[];
+S.forEach(function(s,i){
+ var sec=document.createElement('section');sec.className='st'+(i===0?' hero':(i%2===0?' r':''));
+ sec.innerHTML='<div class="tx">'+(s[0]?'<p class="when">'+s[0]+'</p>':'')+'<h2>'+s[1]+'</h2><p class="b">'+s[2]+'</p>'+(i===0?'<p class="hint">Drag the orb to turn it. Then <button class="go" id="go">begin</button>, or just scroll.</p>':'')+'</div>';
+ story.appendChild(sec);cards.push(sec.firstChild);
+ var d=document.createElement('button');d.setAttribute('aria-label',s[1]);d.dataset.t=s[1];
+ d.onclick=function(){window.scrollTo({top:i*innerHeight,behavior:'smooth'})};
+ nav.appendChild(d);dots.push(d);
+});
+
+var FX=['','The Big Bang was not an explosion in space. It was the expansion of space itself, everywhere at once.','The observable universe may have grown from a region smaller than a proton.','Particle colliders such as CERN’s LHC can briefly recreate this plasma by smashing heavy nuclei together.','The amounts of helium and deuterium we measure today match what the Big Bang predicts, a key test of the theory.','A small fraction of the static on an old analogue TV was this ancient light.','Astronomers hope to map this era through the faint 21-centimetre radio glow of hydrogen.','The James Webb Space Telescope has found galaxies from only a few hundred million years after the Big Bang.','Almost every large galaxy, ours included, hosts a supermassive black hole at its centre.','Space keeps expanding, so the edge of the observable universe is about 46.5 billion light-years away, far more than 13.8.','The black hole at the centre, Sagittarius A*, has about four million times the mass of the Sun.','Sunlight takes about 8 minutes 20 seconds to reach Earth and over 4 hours to reach Neptune.'];
+cards.forEach(function(c,i){if(FX[i]){var e=document.createElement('p');e.className='fx';e.textContent=FX[i];c.appendChild(e)}});
+var cv=document.getElementById('c'),R;
+try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){document.getElementById('err').hidden=false;document.getElementById('load').classList.add('done');cards.forEach(function(c){c.style.opacity=1});return}
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.1,100);
+function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+size();addEventListener('resize',size);
+
+function dir(){var u=Math.random()*2-1,a=Math.random()*6.2832,r=Math.sqrt(1-u*u);return new THREE.Vector3(r*Math.cos(a),u,r*Math.sin(a))}
+var C=[];for(var k=0;k<24;k++)C.push({c:dir().multiplyScalar(Math.cbrt(Math.random())*.85),e:new THREE.Euler(Math.random()*3,Math.random()*3,Math.random()*3),w:.06+Math.random()*.1,ell:Math.random()<.3});
+var P=innerWidth<700?7000:12000,pos=new Float32Array(P*3),tg=new Float32Array(P*3),sd=new Float32Array(P),hh=new Float32Array(P);
+for(var i=0;i<P;i++){
+ var v=dir().multiplyScalar(Math.cbrt(Math.random())),t;
+ if(Math.random()<.15)t=v.clone();
+ else{var g=C[(Math.random()*C.length)|0],rad=Math.pow(Math.random(),1.25)*g.w,a=g.ell?Math.random()*6.2832:rad/g.w*5+(Math.random()<.5?0:Math.PI)+(Math.random()-.5)*.6;
+  t=new THREE.Vector3(Math.cos(a)*rad,(Math.random()-.5)*g.w*(g.ell?1.1:.12),Math.sin(a)*rad).applyEuler(g.e).add(g.c)}
+ pos.set([v.x,v.y,v.z],i*3);tg.set([t.x,t.y,t.z],i*3);sd[i]=Math.random();hh[i]=g?(t.distanceTo(g.c)<g.w*.22?.5:(g.ell?.9:.1+Math.random()*.2)):.1;
+}
+var geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+geo.setAttribute('aT',new THREE.BufferAttribute(tg,3));
+geo.setAttribute('aS',new THREE.BufferAttribute(sd,1));geo.setAttribute('aH',new THREE.BufferAttribute(hh,1));
+var U={uScale:{value:.03},uGal:{value:0},uSize:{value:2},uA:{value:1},uC:{value:new THREE.Vector3(1,1,1)},uTime:{value:0},uPx:{value:R.getPixelRatio()}};
+var mat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+vertexShader:'uniform float uScale,uGal,uSize,uTime,uPx;attribute vec3 aT;attribute float aS,aH;varying float vS,vH;void main(){vec3 p=mix(position,aT,uGal)*uScale;vec4 mv=modelViewMatrix*vec4(p,1.);float tw=.85+.3*sin(uTime*2.+aS*60.);gl_PointSize=uSize*(.5+aS)*tw*(30./-mv.z)*uPx;gl_Position=projectionMatrix*mv;vS=aS;vH=aH;}',
+fragmentShader:'uniform vec3 uC;uniform float uA,uGal;varying float vS,vH;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=smoothstep(.5,0.,d);vec3 gc=mix(mix(vec3(.55,.72,1.),vec3(1.,.82,.55),smoothstep(.3,.6,vH)),vec3(1.,.68,.42),smoothstep(.7,1.,vH));vec3 col=mix(uC,gc,uGal*.75);gl_FragColor=vec4(col,a*uA*.75);}'});
+var pts=new THREE.Points(geo,mat);pts.frustumCulled=false;scene.add(pts);
+
+// ---- Milky Way and Solar System
+var T=(function(){var c=document.createElement('canvas');c.width=c.height=64;var x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+var FG=[],FS=[],LB=[];
+function fd(m,o,a){m.transparent=true;m.depthWrite=false;m.userData.o=o;a.push(m);return m}
+function gs(){return Math.random()+Math.random()+Math.random()-1.5}
+function mkL(t,o,dy,cls,g){var e=document.createElement('div');e.className='lb '+cls;e.textContent=t;document.body.appendChild(e);LB.push({e:e,o:o,dy:dy,g:g})}
+var GA=[],GC=[],gk=innerWidth<700?.55:1,n,ba=.47,off=-2.33;
+function ad(x,y,z,c,k){GA.push(x,y,z);GC.push(c[0]*k,c[1]*k,c[2]*k)}
+for(n=0;n<3000*gk;n++){var r=Math.abs(gs())*1.1,dd=dir();ad(dd.x*r,dd.y*r*.7,dd.z*r,[1,.8,.5],.4+Math.random()*.5)}
+for(n=0;n<1800*gk;n++){var u=gs()*1.7,w=gs()*.25;ad(u*Math.cos(ba)-w*Math.sin(ba),gs()*.12,u*Math.sin(ba)+w*Math.cos(ba),[1,.82,.55],.4+Math.random()*.5)}
+for(n=0;n<7000*gk;n++){var th=Math.random()*6.2,r=1.6*Math.exp(.2126*th)+gs()*.3,an=off+th+((Math.random()<.7?1:0)+2*((Math.random()*2)|0))*1.5708;ad(r*Math.cos(an),gs()*.1*(1.2-r/7),r*Math.sin(an),Math.random()<.08?[1,.45,.7]:[.65,.78,1],.4+Math.random()*.6)}
+for(n=0;n<3500*gk;n++){var r=-Math.log(1-Math.random()*.97)*1.9,an=Math.random()*6.2832;if(r<6.3)ad(r*Math.cos(an),gs()*.08,r*Math.sin(an),[.9,.82,.75],.25+Math.random()*.3)}
+for(n=0;n<350*gk;n++){var hr=Math.pow(Math.random(),.6)*4.5,hd=dir();ad(hd.x*hr,hd.y*hr,hd.z*hr,[1,.85,.6],.35+Math.random()*.4)}
+var gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(GA,3));gg.setAttribute('color',new THREE.Float32BufferAttribute(GC,3));
+var gp=new THREE.Points(gg,fd(new THREE.PointsMaterial({size:.09,map:T,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending}),1,FG));gp.frustumCulled=false;
+var G=new THREE.Group(),GI=new THREE.Group();
+var SUN=new THREE.Sprite(fd(new THREE.SpriteMaterial({map:T,color:0xffe9a8,depthWrite:false,blending:THREE.AdditiveBlending}),1,FG));SUN.scale.setScalar(.7);SUN.position.set(3.1,0,0);
+var DU=[];for(n=0;n<2600*gk;n++){var dth=Math.random()*6.2,dr=1.6*Math.exp(.2126*dth)*.94+gs()*.12,dan=off+dth+((Math.random()<.7?1:0)+2*((Math.random()*2)|0))*1.5708;DU.push(dr*Math.cos(dan),gs()*.05,dr*Math.sin(dan))}
+var dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.Float32BufferAttribute(DU,3));
+var dust=new THREE.Points(dg,fd(new THREE.PointsMaterial({size:.3,map:T,color:0x140a06,depthWrite:false}),.32,FG));dust.frustumCulled=false;dust.renderOrder=1;GI.add(dust);
+[[15,0xffc890,.22],[11,0x7fa0ff,.1]].forEach(function(a){var hz2=new THREE.Sprite(fd(new THREE.SpriteMaterial({map:T,color:a[1],blending:THREE.AdditiveBlending,depthWrite:false}),a[2],FG));hz2.scale.setScalar(a[0]);GI.add(hz2)});
+GI.add(gp,SUN);G.add(GI);scene.add(G);
+mkL('You are here: the Sun, in the Orion Spur',SUN,22,'me',1);
+
+var SY=new THREE.Group(),PL=[['Mercury',1,.07,0xa8a29a,.39],['Venus',1.45,.13,0xe6c98f,.72],['Earth',1.9,.14,0x3f86f0,1],['Mars',2.4,.09,0xc1593a,1.52],['Jupiter',3.7,.5,0xd9b38c,5.2],['Saturn',4.9,.42,0xe8d59a,9.58],['Uranus',6,.25,0x9fe3e6,19.2],['Neptune',7.1,.24,0x3f5fd9,30.1]];
+var sun=new THREE.Mesh(new THREE.SphereGeometry(.55,32,16),fd(new THREE.MeshBasicMaterial({color:0xffcf70}),1,FS));
+var sglow=new THREE.Sprite(fd(new THREE.SpriteMaterial({map:T,color:0xffb050,depthWrite:false,blending:THREE.AdditiveBlending}),.9,FS));sglow.scale.setScalar(3.2);
+var lt=new THREE.PointLight(0xfff2dd,1.8,0);
+SY.add(sun,sglow,lt,new THREE.AmbientLight(0x6070a0,.45));
+mkL('Sun',sun,36,'sn',2);
+PL.forEach(function(p){
+ var op=[];for(var q=0;q<=128;q++){var a2=q/128*6.2832;op.push(new THREE.Vector3(Math.cos(a2)*p[1],0,Math.sin(a2)*p[1]))}
+ SY.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(op),fd(new THREE.LineBasicMaterial({color:0x5a6aa0}),.45,FS)));
+ p.m=new THREE.Mesh(new THREE.SphereGeometry(p[2],24,16),fd(new THREE.MeshStandardMaterial({color:p[3],roughness:.9}),1,FS));p.a0=Math.random()*6.28;SY.add(p.m);
+ if(p[0]==='Saturn'){var rg=new THREE.Mesh(new THREE.RingGeometry(.55,.95,64),fd(new THREE.MeshBasicMaterial({color:0xd8c89a,side:THREE.DoubleSide}),.7,FS));rg.rotation.x=Math.PI/2+.45;p.m.add(rg)}
+ mkL(p[0]==='Earth'?'Earth, home':p[0],p.m,8+p[2]*55,p[0]==='Earth'?'me':'',2);
+});
+var bp=[];for(n=0;n<1500*gk;n++){var an2=Math.random()*6.2832,rr=2.95+Math.random()*.4+gs()*.05;bp.push(Math.cos(an2)*rr,gs()*.04,Math.sin(an2)*rr)}
+var bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));
+SY.add(new THREE.Points(bg,fd(new THREE.PointsMaterial({size:.04,color:0x9a948a,map:T,depthWrite:false}),.8,FS)));
+// ---- realistic procedural bodies, intro orb, stars, interaction
+var UP={uTime:{value:0},uSun:{value:new THREE.Vector3()},uF:{value:0}};
+var VS=`varying vec3 vP,vL,vV;uniform vec3 uSun;
+void main(){vP=normalize(position);vec4 w=modelMatrix*vec4(position,1.);mat3 M=mat3(modelMatrix);vL=normalize((uSun-w.xyz)*M);vV=normalize((cameraPosition-w.xyz)*M);gl_Position=projectionMatrix*viewMatrix*w;}`;
+var FSH=`uniform float uK,uTime,uF;varying vec3 vP,vL,vV;uniform vec3 uC;uniform float uI;
+float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+1.7;a*=.5;}return s;}
+float cr(vec3 p){vec3 i=floor(p),f=fract(p);float d=1.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(float(x),float(y),float(z));vec3 o=vec3(h(i+g),h(i+g+7.1),h(i+g+3.3));d=min(d,length(g+o-f));}return d;}
+float ht(vec3 p){float d=cr(p*3.5);return fb(p*6.)*.4-(1.-smoothstep(0.,.3,d))*.6+smoothstep(.26,.32,d)*(1.-smoothstep(.32,.45,d))*.3;}
+void main(){
+vec3 p=vP,N=normalize(vP),L=normalize(vL),V=normalize(vV),col=vec3(.5);float k=uK;
+if(abs(k-11.)<.5){float fr=pow(1.-max(dot(N,V),0.),2.2);float lt=(dot(L,L)>.5)?smoothstep(-.35,.45,dot(N,L)):1.;gl_FragColor=vec4(uC*fr*(.15+lt)*uI*1.4,fr*uI*uF);return;}
+if(abs(k-8.)<.5){float g=fb(p*7.+uTime*.15),g2=fb(p*18.-uTime*.1);col=mix(vec3(.9,.22,.03),vec3(1.,.8,.3),smoothstep(.3,.75,g*.7+g2*.3));col+=vec3(1.,.9,.6)*smoothstep(.72,.82,g2)*.4;col*=1.-smoothstep(.64,.72,fb(p*3.+uTime*.02))*.55;float mu=max(dot(N,V),0.);col*=.35+.65*pow(mu,.6);gl_FragColor=vec4(col*1.35,uF);return;}
+if(abs(k-10.)<.5){vec3 q=p*2.2;float t=uTime*.25;vec3 w=vec3(fb(q+t),fb(q+vec3(5.2,1.3,2.8)-t),fb(q+vec3(1.7,9.2,3.4)));float f=fb(q+2.5*w+t*.5);col=mix(vec3(1.,.22,.04),vec3(1.,.92,.65),smoothstep(.3,.85,f));col=mix(col,vec3(.6,.08,.04),w.x*.5*(1.-f));float mu=max(dot(N,V),0.);col*=.3+.7*pow(mu,.5);float fr=pow(1.-mu,3.);col+=fr*vec3(1.,.45,.15)*.8;gl_FragColor=vec4(col*1.3,1.);return;}
+if(abs(k-2.)<.5){float hh=fb(p*2.3+1.3),land=smoothstep(.49,.52,hh),lat=abs(p.y);
+vec3 oc=mix(vec3(.01,.05,.18),vec3(.04,.22,.45),smoothstep(.3,.55,hh));
+vec3 ld=mix(vec3(.08,.25,.07),vec3(.55,.45,.28),smoothstep(.45,.75,fb(p*4.+9.)+(.35-abs(lat-.3))*.6));ld=mix(ld,vec3(.45,.4,.36),smoothstep(.66,.82,hh));
+float ice=smoothstep(.8,.9,lat+fb(p*6.)*.12);
+float cl=.8*smoothstep(.56,.8,fb(p*3.2+vec3(uTime*.03,0.,uTime*.01)+fb(p*1.5)*1.2));
+float om=(1.-land)*(1.-ice);col=mix(mix(oc,ld,land),vec3(.95),ice);
+float d=dot(N,L),lit=smoothstep(-.12,.35,d);
+vec3 R=reflect(-L,N);float sp=pow(max(dot(R,V),0.),50.)*om*(1.-cl)*.8;
+float nl=(1.-lit)*land*(1.-ice)*smoothstep(.62,.7,fb(p*30.))*smoothstep(.5,.6,fb(p*5.))*(1.-cl);
+col=mix(col,vec3(1.),cl);col=col*(lit*1.15+.03)+sp*lit+vec3(1.,.75,.35)*nl;
+float fr=pow(1.-max(dot(N,V),0.),3.);col+=vec3(.25,.5,1.)*fr*(.25+lit);gl_FragColor=vec4(col,uF);return;}
+if(k<.5||abs(k-9.)<.5||abs(k-3.)<.5){float h0=ht(p),e=.02;vec3 g=(vec3(ht(p+vec3(e,0.,0.)),ht(p+vec3(0.,e,0.)),ht(p+vec3(0.,0.,e)))-h0)/e;g-=N*dot(g,N);N=normalize(N-g*.09);
+if(abs(k-3.)<.5){col=mix(vec3(.55,.24,.12),vec3(.8,.44,.24),fb(p*4.));col=mix(col,vec3(.24,.11,.07),smoothstep(.5,.7,fb(p*2.5+3.))*.8);col=mix(col,vec3(.95,.95,1.),smoothstep(.86,.95,abs(p.y)+fb(p*8.)*.08));col*=.75+.5*h0;}
+else if(abs(k-9.)<.5){float mr=smoothstep(.5,.6,fb(p*1.5+4.));col=mix(vec3(.66,.64,.6)*(.8+.4*fb(p*3.)),vec3(.19,.19,.21),mr*.85);col*=.55+.9*h0;}
+else{col=mix(vec3(.3,.29,.28),vec3(.66,.63,.6),fb(p*3.));col*=vec3(1.05,.98,.9);col*=.55+.9*h0;}}
+else if(abs(k-1.)<.5){float w=fb(p*2.+fb(p*3.)*1.5+uTime*.01);col=mix(vec3(.8,.62,.35),vec3(.95,.86,.64),w);col*=.9+.2*fb(p*8.);}
+else if(abs(k-4.)<.5){float la=p.y,w=fb(vec3(p.x*2.,la*14.,p.z*2.)+uTime*.01);float b=sin(la*22.+w*5.)*.5+.5,b2=sin(la*9.+w*2.)*.5+.5;col=mix(vec3(.86,.74,.58),vec3(.55,.34,.2),b);col=mix(col,vec3(.95,.9,.82),b2*.35);col*=.85+.3*fb(p*vec3(6.,30.,6.));float lo=atan(p.z,p.x);float gsp=1.-smoothstep(0.,.5,length(vec2((lo-2.2)*1.7,(p.y+.33)*4.5)));col=mix(col,vec3(.72,.26,.14),gsp*.9);}
+else if(abs(k-5.)<.5){float la=p.y,w=fb(vec3(p.x,la*10.,p.z)*1.5);float b=sin(la*16.+w*3.)*.5+.5;col=mix(vec3(.8,.7,.48),vec3(.94,.86,.66),b);col*=.9+.2*fb(p*vec3(4.,25.,4.));}
+else if(abs(k-6.)<.5){col=mix(vec3(.5,.8,.86),vec3(.66,.91,.94),sin(p.y*10.+fb(p*2.)*2.)*.5+.5);}
+else{col=mix(vec3(.08,.2,.68),vec3(.2,.42,.92),fb(p*2.));col=mix(col,vec3(.9),smoothstep(.62,.75,fb(vec3(p.x*3.,p.y*10.,p.z*3.)+3.))*.55);}
+float d=dot(N,L),lit=smoothstep(-.2,.45,d);col*=lit*1.1+.035;
+float fr=pow(1.-max(dot(vP,V),0.),3.);col+=vec3(.5,.6,.9)*fr*lit*.25;gl_FragColor=vec4(col,uF);}`;
+function SM(k,t){return new THREE.ShaderMaterial({uniforms:{uK:{value:k},uTime:UP.uTime,uSun:UP.uSun,uF:t?UP.uF:{value:1}},vertexShader:VS,fragmentShader:FSH,transparent:!!t})}
+var SPN=[.05,-.03,3,2.9,6,0,0,0],TILT=[0,0,.41,.44,.05,0,1.7,.5];
+PL.forEach(function(p,j){p.m.material=SM(j,1);p.m.scale.setScalar(1.35);p.sp=SPN[j];p.m.rotation.order='ZYX';p.m.rotation.z=TILT[j]});
+sun.material=SM(8,1);sun.scale.setScalar(1.35);
+function AT(par,c,s,i){par.add(new THREE.Mesh(new THREE.SphereGeometry(s*par.geometry.parameters.radius,48,32),new THREE.ShaderMaterial({uniforms:{uK:{value:11},uTime:UP.uTime,uSun:UP.uSun,uF:UP.uF,uC:{value:new THREE.Vector3(c[0],c[1],c[2])},uI:{value:i}},vertexShader:VS,fragmentShader:FSH,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})))}
+AT(PL[2].m,[.3,.55,1],1.07,1);AT(PL[1].m,[.95,.8,.5],1.06,.9);AT(PL[3].m,[.9,.55,.35],1.04,.5);AT(PL[4].m,[.85,.7,.5],1.03,.5);AT(PL[5].m,[.9,.8,.55],1.03,.5);AT(PL[6].m,[.5,.85,.9],1.05,.8);AT(PL[7].m,[.3,.5,1],1.05,.8);AT(sun,[1,.5,.15],1.06,.6);
+var sg2=new THREE.Sprite(fd(new THREE.SpriteMaterial({map:T,color:0xff8a40,depthWrite:false,blending:THREE.AdditiveBlending}),.3,FS));sg2.scale.setScalar(7);SY.add(sg2);
+var MOON=new THREE.Mesh(new THREE.SphereGeometry(.05,32,16),SM(9,1));SY.add(MOON);
+var rg=PL[5].m.children[0];rg.renderOrder=2;rg.geometry=new THREE.RingGeometry(.52,.98,128);
+rg.material=new THREE.ShaderMaterial({uniforms:{uF:UP.uF},transparent:true,side:THREE.DoubleSide,depthWrite:false,
+vertexShader:'varying vec2 vR;void main(){vR=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+fragmentShader:'uniform float uF;varying vec2 vR;void main(){float t=(length(vR)-.52)/.46;if(t<0.||t>1.)discard;float b=.62+.18*sin(t*46.)+.12*sin(t*19.+2.)+.08*sin(t*97.);float a=smoothstep(0.,.08,t)*(1.-smoothstep(.92,1.,t))*mix(.08,.75,smoothstep(0.,.05,abs(t-.62)))*(t<.25?.45:1.)*(.55+.45*b);gl_FragColor=vec4(mix(vec3(.72,.64,.5),vec3(.97,.9,.72),b),a*uF);}'});
+
+var HS=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),SM(10,0));
+var HG=new THREE.Sprite(new THREE.SpriteMaterial({map:T,color:0xff7a30,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+scene.add(HS,HG);
+var sa=[];for(n=0;n<2500;n++){var sd2=dir().multiplyScalar(60);sa.push(sd2.x,sd2.y,sd2.z)}
+var sgm=new THREE.BufferGeometry();sgm.setAttribute('position',new THREE.Float32BufferAttribute(sa,3));
+var STAR=new THREE.Points(sgm,new THREE.PointsMaterial({size:3,sizeAttenuation:false,map:T,color:0xdfe6ff,transparent:true,depthWrite:false,opacity:0}));STAR.frustumCulled=false;scene.add(STAR);
+var s2=[],sc=[];for(n=0;n<180;n++){var q3=dir().multiplyScalar(58),wc=Math.random();s2.push(q3.x,q3.y,q3.z);sc.push(.7+.3*wc,.8+.1*wc,1-.35*wc)}
+var sg3=new THREE.BufferGeometry();sg3.setAttribute('position',new THREE.Float32BufferAttribute(s2,3));sg3.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));
+var STAR2=new THREE.Points(sg3,new THREE.PointsMaterial({size:6,sizeAttenuation:false,map:T,vertexColors:true,transparent:true,depthWrite:false,opacity:0,blending:THREE.AdditiveBlending}));STAR2.frustumCulled=false;scene.add(STAR2);
+
+var INF={Sun:'A middling yellow dwarf star. Every second it turns about four million tonnes of its own mass into light.|1.39 million km|25 to 35 days|230 million years around the galaxy|5,500 °C surface|–|–',
+Mercury:'The smallest planet and the closest to the Sun, cratered like the Moon and almost airless.|4,879 km|59 Earth days|88 Earth days|-180 to 430 °C|0|58 million km',
+Venus:'Wrapped in thick clouds of carbon dioxide and sulphuric acid, it is the hottest planet. It spins backwards.|12,104 km|243 Earth days|225 Earth days|465 °C|0|108 million km',
+Earth:'The only world known to host life, with liquid oceans, a protective atmosphere and one large Moon.|12,742 km|24 hours|365.25 days|15 °C average|1|150 million km',
+Mars:'A cold, dusty desert with the tallest volcano in the Solar System and ancient river valleys.|6,779 km|24 h 37 min|687 Earth days|-63 °C average|2|228 million km',
+Jupiter:'A gas giant more massive than all the other planets combined. Its Great Red Spot is a storm wider than Earth.|139,820 km|9 h 56 min|11.9 Earth years|-110 °C cloud tops|90+|778 million km',
+Saturn:'Famous for its rings of ice and rock. It is so light for its size that it would float in water.|116,460 km|10 h 33 min|29.4 Earth years|-140 °C cloud tops|140+|1.43 billion km',
+Uranus:'An ice giant knocked onto its side, so it rolls around the Sun. Methane gives it a pale cyan colour.|50,724 km|17 hours|84 Earth years|-195 °C|28|2.87 billion km',
+Neptune:'The windiest planet, with storms faster than sound, and the most distant. Methane gives it a deep blue colour.|49,244 km|16 hours|165 Earth years|-200 °C|16|4.5 billion km'};
+var DL=['Diameter','Day','Year','Temperature','Moons','From the Sun'];
+var PK=[{n:'Sun',m:sun,r:.74,d:3.4}].concat(PL.map(function(p){return{n:p[0],m:p.m,r:p[2]*1.35,d:p[0]==='Saturn'?5.6:4.6}}));
+// extra bodies: Galilean moons, Titan, Pluto, Kuiper belt, Halley's Comet, belt and galaxy labels
+function bd(k,r){var q=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),SM(k,1));q.scale.setScalar(r);SY.add(q);return q}
+var EX=[],moons=[],fo2=new THREE.Vector3();
+[[4,.95,.035,3.5],[4,1.15,.03,1.8],[4,1.4,.05,.9],[4,1.75,.045,.4],[5,1.8,.05,.6]].forEach(function(a){moons.push({p:PL[a[0]].m.position,o:a[1],s:a[3],m:bd(9,a[2])})});
+EX.push(function(){moons.forEach(function(q){var a4=ot*q.s;q.m.position.set(q.p.x+Math.cos(a4)*q.o,q.p.y,q.p.z+Math.sin(a4)*q.o)})});
+var PLU=bd(9,.07),po=[];for(n=0;n<=128;n++){var pa=n/128*6.2832;po.push(new THREE.Vector3(Math.cos(pa)*8.7,Math.sin(pa)*8.7*.29,Math.sin(pa)*8.7*.96))}
+SY.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(po),fd(new THREE.LineBasicMaterial({color:0x5a6aa0}),.3,FS)));
+EX.push(function(){var a=.9+ot*.0007;PLU.position.set(Math.cos(a)*8.7,Math.sin(a)*8.7*.29,Math.sin(a)*8.7*.96)});
+var kp=[];for(n=0;n<1800*gk;n++){var ka=Math.random()*6.2832,kr=8+Math.random()*2.3;kp.push(Math.cos(ka)*kr,gs()*.18,Math.sin(ka)*kr)}
+var kg=new THREE.BufferGeometry();kg.setAttribute('position',new THREE.Float32BufferAttribute(kp,3));
+SY.add(new THREE.Points(kg,fd(new THREE.PointsMaterial({size:.035,color:0x8fa0c0,map:T,depthWrite:false}),.5,FS)));
+function cE(E,v){var x=5.5*(Math.cos(E)-.8),z=3.3*Math.sin(E),X=x*.825+z*.565,Z=-x*.565+z*.825;return v.set(X,Z*.22,Z*.975)}
+var COM=bd(9,.045),TL=80,tp=new Float32Array(TL*3),tj=[];for(n=0;n<TL;n++)tj.push((Math.random()-.5)*.08,(Math.random()-.5)*.08);
+var tg2=new THREE.BufferGeometry();tg2.setAttribute('position',new THREE.BufferAttribute(tp,3));
+var TLP=new THREE.Points(tg2,fd(new THREE.PointsMaterial({size:.06,map:T,color:0x9fd0ff,depthWrite:false,blending:THREE.AdditiveBlending}),.8,FS));TLP.frustumCulled=false;SY.add(TLP);
+var co=[];for(n=0;n<=120;n++)co.push(cE(n/120*6.2832,new THREE.Vector3()));
+SY.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(co),fd(new THREE.LineBasicMaterial({color:0x6a7ab0}),.25,FS)));
+EX.push(function(){var M=ot*.05+1,E=M;for(var i2=0;i2<8;i2++)E=M+.8*Math.sin(E);cE(E,COM.position);var d=fo2.copy(COM.position).normalize(),Lt=2.6/(1+COM.position.length()*.35);for(var i3=0;i3<TL;i3++){var t=i3/(TL-1);tp[i3*3]=COM.position.x+d.x*t*Lt+tj[i3*2];tp[i3*3+1]=COM.position.y+d.y*t*Lt+tj[i3*2+1];tp[i3*3+2]=COM.position.z+d.z*t*Lt}tg2.attributes.position.needsUpdate=true});
+INF.Pluto='A dwarf planet in the Kuiper belt, with a heart-shaped plain of nitrogen ice and five known moons.|2,377 km|6.4 Earth days|248 Earth years|-230 °C|5|5.9 billion km';
+INF['Halley’s Comet']='A lump of ice and dust about 15 km long. It returns to the inner Solar System every 76 years or so, next in 2061.|about 15 km (nucleus)|2.2 Earth days|76 Earth years|very cold far out, hot near the Sun|0|0.6 to 35 AU';
+PK.push({n:'Pluto',m:PLU,r:.07,d:5},{n:'Halley’s Comet',m:COM,r:.045,d:6});
+mkL('Pluto',PLU,12,'',2);mkL('Halley’s Comet',COM,12,'',2);
+function anc(x,y,z,t,g,p){var o=new THREE.Object3D();o.position.set(x,y,z);p.add(o);mkL(t,o,g===1?16:0,'ar',g)}
+anc(0,0,-3.2,'Asteroid belt',2,SY);anc(0,0,9.5,'Kuiper belt',2,SY);
+function armAng(k,r){return off+Math.log(r/1.6)/.2126+k*1.5708}
+[['Perseus Arm',3,5.6],['Scutum–Centaurus Arm',1,4.8],['Sagittarius Arm',0,3.7],['Norma Arm',2,3.8]].forEach(function(a){var t=armAng(a[1],a[2]);anc(a[2]*Math.cos(t),0,a[2]*Math.sin(t),a[0],1,GI)});
+anc(0,0,0,'Galactic centre: Sagittarius A*',1,GI);
+var PKM=PK.map(function(q){return q.m});
+var RC=new THREE.Raycaster(),mp=new THREE.Vector2(-9,-9),dr=0,lx=0,ly=0,mv=0,vr=0,ry=0,rx=0,hov=null,hovH=false,foc=null,lastF=null,fw=0,fy=0,fx=.1,ot=0,tl=0;
+var spd=document.getElementById('spd'),tipEl=document.getElementById('tip'),fpw=new THREE.Vector3(),fo=new THREE.Vector3(),UPV=new THREE.Vector3(0,1,0);
+var TIPS=[''];for(n=1;n<10;n++)TIPS.push('Drag to rotate the universe');TIPS.push('Drag to rotate the galaxy. Click “You are here” to zoom in','Click any planet or the Sun to fly to it');
+function go(i){scrollTo({top:i*innerHeight,behavior:'smooth'})}
+function fly(k){foc=lastF=k;var f=INF[k.n].split('|'),s='';for(var q=1;q<7;q++)s+='<dt>'+DL[q-1]+'</dt><dd>'+f[q]+'</dd>';document.getElementById('in').textContent=k.n;document.getElementById('ib').textContent=f[0];document.getElementById('idl').innerHTML=s;fy=0;fx=.1}
+function step(d){fly(PK[(PK.indexOf(foc)+d+PK.length)%PK.length])}
+document.getElementById('go').onclick=function(){go(2)};
+document.getElementById('bk').onclick=function(){foc=null};
+document.getElementById('pv').onclick=function(){step(-1)};document.getElementById('nx').onclick=function(){step(1)};
+addEventListener('keydown',function(e){if(e.key==='Escape')foc=null;else if(foc&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))step(e.key==='ArrowRight'?1:-1)});
+LB.forEach(function(l){var k=PK.filter(function(q){return q.m===l.o})[0];if(k){l.k=k;l.e.classList.add('cl');l.e.onclick=function(){fly(k)}}});
+LB[0].go=1;LB[0].e.classList.add('cl');LB[0].e.onclick=function(){go(11)};
+cv.addEventListener('pointerdown',function(e){dr=1;lx=e.clientX;ly=e.clientY;mv=0;try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',function(e){mp.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);if(!dr)return;var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;mv+=Math.abs(dx)+Math.abs(dy);if(foc){fy-=dx*.006;fx=Math.max(-1.2,Math.min(1.2,fx+dy*.005))}else{vr=dx*.004;ry+=dx*.006;rx=Math.max(-.8,Math.min(.8,rx+dy*.004))}});
+cv.addEventListener('pointerup',function(){if(!dr)return;dr=0;if(mv<6){if(hov)fly(hov);else if(hovH)go(2)}});
+cv.addEventListener('pointercancel',function(){dr=0});
+scene.add(SY);
+var vv=new THREE.Vector3();
+
+var mx=0,my=0;addEventListener('pointermove',function(e){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+var cur=0,last=-1,flash=document.getElementById('flash'),bar=document.getElementById('bar'),H=[1,2,3].map(function(n){return document.getElementById('h'+n)});
+function L(a,b,t){return a+(b-a)*t}
+function frame(ms){
+ var tg=Math.min(Math.max(scrollY/innerHeight,0),N-1);cur+=(tg-cur)*(1-Math.pow(.013,Math.min(.1,(ms-tl)/1000)));
+ var x=Math.min(cur,N-1.0001),i=Math.floor(x),f=x-i;f=f*f*(3-2*f);
+ var A=K[i],B=K[i+1];function m(k){return L(A[k],B[k],f)}
+ U.uScale.value=m('s');U.uGal.value=m('g');U.uSize.value=m('z');U.uA.value=m('a');U.uTime.value=ms/1000;
+ U.uC.value.set(L(A.c[0],B.c[0],f),L(A.c[1],B.c[1],f),L(A.c[2],B.c[2],f));
+ flash.style.opacity=m('f');var bb=m('b');
+ R.setClearColor(new THREE.Color(.008+.3*bb,.01+.1*bb,.03+.03*bb));
+ var w1=Math.max(0,Math.min(1,1.3-Math.abs(cur-10)*1.3)),w2=Math.max(0,Math.min(1,1.3-Math.abs(cur-11)*1.3));
+ var dq=Math.min(.1,(ms-tl)/1000);fw+=((foc?1:0)-fw)*(1-Math.pow(.02,dq));var cz=m('m')*(1+(innerWidth>700?0:.6)*Math.max(w1,w2)),tx=0,ty=0,tz=cz,lx2=0,ly2=0,lz2=0;
+ if(lastF&&fw>.003){var k=lastF;k.m.getWorldPosition(fpw);fo.copy(SY.position).sub(fpw);if(k.m===sun)fo.set(.5,.25,1);else{fo.normalize();fo.multiplyScalar(.75).addScaledVector(new THREE.Vector3().crossVectors(fo,UPV).normalize(),.65);fo.y+=.2}
+  fo.normalize().applyAxisAngle(UPV,fy);var sd3=new THREE.Vector3().crossVectors(UPV,fo).normalize();fo.applyAxisAngle(sd3,fx);var pr=k.r*SY.scale.x*k.d*(innerWidth>700?1:1.5);tx=fpw.x+fo.x*pr;ty=fpw.y+fo.y*pr;tz=fpw.z+fo.z*pr;lx2=fpw.x;ly2=fpw.y-(innerWidth>700?0:k.r*SY.scale.x*1.1);lz2=fpw.z}
+ cam.position.set(L(0,tx,fw),L(0,ty,fw),L(cz,tz,fw));cam.lookAt(L(0,lx2,fw),L(0,ly2,fw),L(0,lz2,fw));
+ pts.rotation.y=ms/1000*.04+mx*.5;pts.rotation.x=my*.25;
+ for(var j=0;j<N;j++){cards[j].style.opacity=Math.max(0,1-Math.abs(cur-j)*1.5)*(1-fw)}
+ bar.style.width=(cur/(N-1)*100)+'%';
+ var idx=Math.round(cur);
+ if(idx!==last){last=idx;dots.forEach(function(d,j){d.classList.toggle('on',j===idx)});
+  var lb=S[idx][6]||['Time since the Big Bang','Temperature','Observable universe'],sm=document.querySelectorAll('#hud small');for(var q=0;q<3;q++){H[q].textContent=S[idx][3+q];sm[q].textContent=lb[q]}tipEl.textContent=TIPS[idx]}
+ FG.forEach(function(q){q.opacity=q.userData.o*w1});FS.forEach(function(q){q.opacity=q.userData.o*w2*((q.isSpriteMaterial&&foc&&foc.m===sun)?1:1-fw*.9)});lt.intensity=1.8*w2;
+ G.visible=w1>.01;SY.visible=w2>.01;G.scale.setScalar(.75+.25*w1);SY.scale.setScalar(.7+.3*w2);
+ var wd=innerWidth>700;G.position.set(wd?-3:0,wd?.5:2.8,0);SY.position.set(wd?3.2:0,wd?0:3.8,0);
+ G.rotation.x=1.15+rx;G.rotation.z=-.25;SY.rotation.x=1.05+rx;SY.rotation.y=ry;SY.rotation.z=.12;GI.rotation.y=ms/1000*.03+ry;
+ var dt=Math.min(.05,(ms-tl)/1000);tl=ms;ot+=dt*Math.pow(10,+spd.value);if(!dr){ry+=vr;vr*=.94}
+ pts.rotation.y+=ry;pts.rotation.x+=rx;
+ PL.forEach(function(p){var a3=p.a0+ot*.18/Math.pow(p[4],1.5);p.m.position.set(Math.cos(a3)*p[1],0,Math.sin(a3)*p[1]);p.m.rotation.y=ot*p.sp});
+ var ea=PL[2].m.position,ma=ot*2.4;MOON.position.set(ea.x+Math.cos(ma)*.4,.02,ea.z+Math.sin(ma)*.4);MOON.rotation.y=-ma;sun.rotation.y=ot*.1;EX.forEach(function(f){f()});
+ PK.forEach(function(k){if(k.m===sun)return;if(!k.s0)k.s0=k.m.scale.x;k.m.scale.setScalar(k.s0*((foc&&foc.m===k.m)?1:1-fw))});
+ moons.forEach(function(q){if(!q.s0)q.s0=q.m.scale.x;q.m.scale.setScalar(q.s0*((foc&&foc.m.position===q.p)?1:1-fw))});
+ if(!MOON.userData.s0)MOON.userData.s0=MOON.scale.x;MOON.scale.setScalar(MOON.userData.s0*((foc&&foc.m===PL[2].m)?1:1-fw));
+ UP.uTime.value=ms/1000;UP.uF.value=w2;UP.uSun.value.copy(SY.position);STAR.material.opacity=Math.max(w1,w2)*.85;STAR2.material.opacity=Math.max(w1,w2)*.7;
+ var hs=Math.min(Math.max(cur,0),1),sh=hs*hs*(3-2*hs),hz=cur<=1?L(1,.08,sh):Math.max(0,.08*(2-cur));
+ HS.visible=HG.visible=cur<2;HS.scale.setScalar(hz*(1+.02*Math.sin(ms/400)));HS.position.set(mx*.5*(1-sh),.95*(1-sh),0);HS.rotation.set(rx*.6+my*.3,ms/5000+ry,0);
+ HG.position.copy(HS.position);HG.scale.setScalar(5.5*hz+.3);HG.material.opacity=.8*(cur<1?1-sh*.5:Math.max(0,2-cur)*.5);var wg=Math.min(1,Math.max(0,cur-1))*Math.min(1,Math.max(0,10-cur)),wde=innerWidth>700;pts.position.x=-Math.cos(Math.PI*cur)*(wde?1.7:0)*wg;pts.position.y=.95*(1-sh)+(wde?0:.9*wg);
+ if(!dr){RC.setFromCamera(mp,cam);var hits=w2>.5?RC.intersectObjects(PKM):[];hov=hits.length?PK[PKM.indexOf(hits[0].object)]:null;hovH=cur<.4&&RC.intersectObject(HS).length>0;cv.style.cursor=(hov||hovH)?'pointer':'grab'}
+ if(foc&&Math.abs(cur-11)>.4)foc=null;
+ document.body.classList.toggle('foc',!!foc);document.body.classList.toggle('sys',w2>.5);document.body.classList.toggle('top',cur<.5);if(!frame.d){frame.d=1;document.getElementById('load').classList.add('done')}
+ G.updateMatrixWorld(true);SY.updateMatrixWorld(true);cam.updateMatrixWorld();
+ LB.forEach(function(l){l.o.getWorldPosition(vv);vv.project(cam);var op=(l.g===1?w1:w2)*(vv.z<1?1:0)*(l.g===2?1-fw*.85:1)*((foc&&foc.m===l.o)?0:1);l.e.style.opacity=op;l.e.style.pointerEvents=((l.go||l.k)&&op>.5)?'auto':'none';l.e.classList.toggle('hv',!!(hov&&hov.m===l.o));l.e.style.transform='translate('+((vv.x*.5+.5)*innerWidth)+'px,'+((-vv.y*.5+.5)*innerHeight+l.dy)+'px) translateX(-50%)'});
+ R.render(scene,cam);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
